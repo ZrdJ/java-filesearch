@@ -1,10 +1,10 @@
 ---
 name: spec
-version: 5
+version: 6
 description: Spec-driven Arbeiten nach OpenSpec-Format, ohne dessen CLI. Legt Changes an (proposal, Delta-Spec, design, tasks), arbeitet sie ab, prueft Code gegen Spec und archiviert inklusive Delta-Merge in die Ist-Spec. Triggers auf Spec, Anforderung, Akzeptanzkriterium, Change, Vorhaben, Feature planen, propose, verify, archivieren, Scope-Creep, "was soll gebaut werden".
 # GENERIERT aus personal/skills-ref/spec/ — nicht hier editieren; Aenderungen gehoeren nach ~/.claude/skills-ref/spec/.
 source: personal-provider-ref
-ref-hash: sha256:0e8fccc6eaa83e3082bc82d10e9de222f733475cb4dd87d5e07ca50e126f189e
+ref-hash: sha256:2528698da9be01ae4a4943156458ae23df91b76345ba034dd74a5cce7a11b5d0
 ---
 
 # spec
@@ -42,6 +42,8 @@ Grenzfall Bugfix: deckt der Fix ein Verhalten auf, das nie spezifiziert war, ist
 | **4 · archive** | Delta in die Ist-Spec mergen, Change wegraeumen | [`references/archive.md`](references/archive.md) |
 
 Die Phasen sind **nicht** streng sequenziell. Ein Richtungswechsel in Phase 2 aendert die Delta-Spec aus Phase 1; `verify` darf jederzeit laufen, nicht erst am Ende. Was nicht verhandelbar ist: **archivieren erst nach verify**, und die Ist-Spec aendert sich nur dort.
+
+Daraus folgt fuer die Kennungen: ein offenes Delta ist ein Plan, die Ist-Spec gilt bis zum Archivieren. Ein Planning-PR traegt die endgueltige Revision schon im Delta, ohne dass bestehende Tests brechen; die Verkettungspruefung in Phase 3 zeigt sie je Anforderung als **„Umzug offen"** mit dem Namen des Changes. Vor dem Archivieren darf keine solche Zeile den Change mehr als hebenden oder entfernenden nennen — die Tests ziehen im PR um, der archiviert ([`references/archive.md`](references/archive.md)). Die Regeln dahinter stehen im Skill `traceability`.
 
 Mit `records: true` auf der Ebene prueft Phase 3 **beides in einem Lauf**: die Kette Anforderung ↔ Test und die Kette Datensatz ↔ Entscheidung. Ein `origin:`, das auf keinen Themenblock aufloest, bricht den Lauf genauso wie ein toter `[impl->req~…]`. Ohne den Schalter faellt der zweite Teil still weg. Warum das zusammengehoert: eine Anforderung ohne Test ist unbelegt, eine Entscheidung ohne Ausloeser ist unbegruendet — beides ist dieselbe Sorte Luecke, nur an verschiedenen Enden derselben Kette.
 
@@ -97,7 +99,7 @@ Wo `.docs/` liegt, entscheidet die Ablageregel der jeweiligen Ebene — sie steh
 
 ## Change mit Backlog-Ticket
 
-Haengt die Umsetzung eines Changes an einem Ticket im Backlog von gloude (Skill `planning`), fuehrt der Change **kein `tasks.md`**. Die Teilaufgaben stehen als Checkliste im Ticket, der Fortschritt in dessen `status` und `impl_prs`; ein `tasks.md` daneben waere eine zweite Wahrheit ueber denselben Fortschritt (`~/.claude/.docs/project/decisions/2026-11-20-ticket-traegt-das-was-docs-das-warum.md`).
+Haengt die Umsetzung eines Changes an einem Ticket im Backlog von gloude (Skill `gloude` → rules/planung.md), fuehrt der Change **kein `tasks.md`**. Die Teilaufgaben stehen als Checkliste im Ticket, der Fortschritt in dessen `status` und `impl_prs`; ein `tasks.md` daneben waere eine zweite Wahrheit ueber denselben Fortschritt (`~/.claude/.docs/project/decisions/2026-11-20-ticket-traegt-das-was-docs-das-warum.md`).
 
 Stattdessen verweist das `proposal.md` auf das Ticket, in einem Abschnitt `## Tickets` am Ende:
 

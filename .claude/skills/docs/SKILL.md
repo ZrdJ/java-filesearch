@@ -4,7 +4,7 @@ version: 10
 description: Wegweiser fuer den .docs/-Wissens-Layer. Entscheidet, auf welcher Ebene eine Note liegt (Workspace / Sub-Bereich / Repo) und was stattdessen in die Datenhaltung des Providers gehoert, liefert Frontmatter-Schema und Template je Note-Typ (Entscheidung, Arbeitslog, Spec, Change, Karte, Ticket, Artefakt). Triggers auf .docs/, Entscheidung festhalten, ADR, Arbeitslog, Wegfindung, Karte, offene Frage, veroeffentlichte Seite ablegen, "wo gehoert das hin".
 # GENERIERT aus personal/skills-ref/docs/ — nicht hier editieren; Aenderungen gehoeren nach ~/.claude/skills-ref/docs/.
 source: personal-provider-ref
-ref-hash: sha256:2f220a59f41229827421101195d789fb76b770ff605930d8a49cc914cc85f4bc
+ref-hash: sha256:2e7bca7f5de2230ac66c73fa70cf232d534302b991b30f5861585a3ba92b39e4
 ---
 
 # docs
@@ -182,7 +182,7 @@ Dazu kommt seit dem 2026-09-07 ein zweiter Grund, der nichts mit Fehlbedienung z
 veroeffentlichte Seite hat eine Aufbewahrungsdauer und verschwindet von selbst.** Ohne andere
 Angabe beim Veroeffentlichen sind das bei einem Artefakt 24 Monate ab dem Anlegen, bei einem Bild
 ein Monat — ein Bild, das in einer Seite haengt, ist also typischerweise frueher weg als die Seite.
-Danach antwortet der Link mit 404, und die Frist laesst sich nachtraeglich nicht verlaengern. Was
+Danach antwortet der Link mit 404, die Frist laesst sich aber im Browser aendern, gerechnet ab dem Anlegen. Was
 hier abgelegt ist, ueberlebt das; was nur dort lag, nicht. Welche Fristen es gibt und wie eine
 andere gewaehlt wird, steht im Skill `artifact-server`.
 

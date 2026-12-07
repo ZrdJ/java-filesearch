@@ -10,8 +10,15 @@ Das Delta in die Ist-Spec einarbeiten und den Change wegraeumen. Ohne CLI ist da
 - [ ] Test-/Build-Gate des Repos ist gruen
 - [ ] Slice-Tabelle und `git log` stimmen ueberein (naechster Abschnitt)
 - [ ] MODIFIED/REMOVED-Kennungen treffen Anforderungen der Ist-Spec
+- [ ] Keine Zeile **„Umzug offen"** der Verkettungspruefung nennt diesen Change mit `hebt auf` oder `entfernt sie` (naechster Abschnitt)
 
 Ein Haken fehlt → nicht archivieren. Der Change bleibt `active`, das ist kein Makel.
+
+## Tests umziehen — im selben PR
+
+Bis zum Archivieren gilt die Ist-Spec. Ein Test, der noch auf ihre Revision zeigt, waehrend das Delta eine hoehere traegt oder die Anforderung entfernt, ist bis hierher gueltig und wird nur als „Umzug offen" gezaehlt. **Das Archivieren ist der Schalter**: danach gilt nur noch die Revision aus dem Delta, und jeder alte Verweis bricht den Lauf.
+
+Deshalb ziehen die Tests **vor** dem Merge um, im selben PR, der archiviert — im Normalfall der Umsetzungs-PR. Beispiel: das Delta hebt `req~backlog.repos-from-runner~3` auf `~4`; jeder Test mit `~3` wird angesehen, gegen die neue Fassung geprueft und auf `~4` gesetzt, bevor die Ist-Spec ersetzt wird. Welche Anforderungen betroffen sind, nennt der Bericht der Pruefung in der Zeile „Umzug offen" unter der Anforderung; die Tests dazu findet eine Suche nach der alten Kennung. Was die Meldung bedeutet und warum sie bis hierher nicht bricht, steht im Skill `traceability` (`references/pruefung.md`, „Offene Changes").
 
 ## Slice-Tabelle gegen `git log` abgleichen
 
