@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # GENERIERT aus personal/tools-ref/traceability/ — nicht hier editieren; Aenderungen gehoeren nach ~/.claude/tools-ref/traceability/.
 # source: personal-provider-ref
-# ref-hash: sha256:afadaadc14d828958d39bea714566ec6d9a5944d2d6b87f24f9b2654eca99ed7
+# ref-hash: sha256:7cbf734c0282ebac16547d6f76c69fc295afa7e666367152d3c8767461a40374
 """
 traceability.py — prueft die Verkettung zwischen Anforderungen und Tests.
 
@@ -25,13 +25,16 @@ Eine dritte Haerte, unabhaengig von beiden: der Lauf berichtet immer, wieviele
 Testdateien er tatsaechlich gescannt hat (siehe die Zusammenfassungszeile) -
 "0 Verweise" ist fuer eine einzelne Anforderung legitim, "0 gescannte Dateien
 im ganzen Repo trotz testaehnlicher Quellen" ist es nicht und bricht mit
-Exit 2 ab (collect_references).
+Exit 2 ab (collect_references). Mit --require-tests bricht jeder Lauf mit 0
+gescannten Dateien mit Exit 2 ab, auch ohne testaehnliche Quellen - fuer Repos,
+die sicher Tests haben.
 
 Die Regeln stehen im Skill `traceability`; hier steht ihre Umsetzung. Wo dieses
 Skript laeuft und mit welchen Argumenten, steht in der CLAUDE.md des Repos.
 
 Aufruf:
     traceability.py --spec-root .docs --source contracttest
+    traceability.py --spec-root .docs --source-root app --require-tests
     traceability.py --selftest
 
 Rueckgabe: 0 sauber · 1 Befunde in Richtung 1 · 2 Aufruf- oder Selbstpruefungsfehler
@@ -59,8 +62,9 @@ SUCCESSOR = re.compile(r"^Superseded by:\s*`req~([a-z0-9][a-z0-9.\-]*)~(\d+)`\s*
 REFERENCE = re.compile(r"\[impl->req~([a-z0-9][a-z0-9.\-]*)~(\d+)\]")
 
 TEST_PATTERNS = ("*_test.go", "*.test.ts", "*.test.tsx", "*.spec.ts", "*.spec.tsx",
-                  "*.test.js", "*.test.mjs", "*.spec.js", "*.spec.mjs", "*Test.java")
-SOURCE_SUFFIXES = (".go", ".ts", ".tsx", ".js", ".mjs", ".java")
+                  "*.test.js", "*.test.mjs", "*.spec.js", "*.spec.mjs", "*Test.java",
+                  "*Tests.swift", "*Test.swift")
+SOURCE_SUFFIXES = (".go", ".ts", ".tsx", ".js", ".mjs", ".java", ".swift")
 
 SKIP = {"node_modules", ".git", "dist", "coverage", ".pnpm-store",
         "graphify-out", "vendor", "__pycache__", "target"}
@@ -321,7 +325,7 @@ def _looks_like_test_source(root: Path, p: Path) -> bool:
     return any(w.startswith("test") for w in _words(p.stem))
 
 
-def collect_references(root: Path, extra_sources):
+def collect_references(root: Path, extra_sources, require_tests=False):
     """(referenzen, Zahl der gescannten Dateien) - Testdateien plus namentlich
     genannte Testhilfs-Pakete.
 
@@ -334,7 +338,8 @@ def collect_references(root: Path, extra_sources):
     Tests sein. Bricht wird es erst, wenn trotzdem Dateien im Baum liegen, die
     wie Tests aussehen (_looks_like_test_source): dann hat die Pruefung nicht
     "nichts gefunden", sondern "am falschen Ort gesucht", und das ist ein
-    Aufruffehler (exit 2), keine stille Null.
+    Aufruffehler (exit 2), keine stille Null. Mit require_tests bricht schon
+    die Null selbst.
     """
     files = set()
     for pattern in TEST_PATTERNS:
@@ -346,6 +351,13 @@ def collect_references(root: Path, extra_sources):
         for p in folder.rglob("*"):
             if p.is_file() and p.suffix in SOURCE_SUFFIXES:
                 files.add(p)
+
+    if not files and require_tests:
+        fail(
+            "FEHLER: 0 Testdateien gescannt (Muster "
+            f"{', '.join(TEST_PATTERNS)}) unter {root}, aber --require-tests "
+            "verlangt welche.\n"
+            "        --source-root falsch, TEST_PATTERNS passt nicht, oder --source fehlt.")
 
     if not files:
         candidates = sorted(p for p in _files(root, "*")
@@ -373,7 +385,7 @@ def collect_references(root: Path, extra_sources):
 
 # ----------------------------------------------------------------- Pruefen
 
-def analyse(spec_root: Path, source_root: Path, extra_sources=()):
+def analyse(spec_root: Path, source_root: Path, extra_sources=(), require_tests=False):
     """(definitions, counts, findings, scanned, pending).
 
     pending: Kurzname -> (Zahl der Verweise, geltende Revision, Herkunft,
@@ -383,7 +395,7 @@ def analyse(spec_root: Path, source_root: Path, extra_sources=()):
     """
     definitions, removed, tombstones, findings, current, moves = \
         collect_requirements(spec_root)
-    references, scanned = collect_references(source_root, extra_sources)
+    references, scanned = collect_references(source_root, extra_sources, require_tests)
     findings = list(findings)
     counts = defaultdict(int)
     pending = {}
@@ -813,6 +825,32 @@ FIXTURES = {
         "src/main/java/Zugang.java": "class Zugang {}\n",
     }, []),
 
+    "sauber, swift": ({
+        ".docs/specs/zugang/spec.md":
+            "### Requirement: Ohne Anmeldung kein Zugriff\n"
+            "`req~zugang.ohne-anmeldung~1`\n",
+        "Tests/ZugangTests/ZugangTests.swift":
+            "// [impl->req~zugang.ohne-anmeldung~1]\n"
+            "final class ZugangTests: XCTestCase { func testA() {} }\n",
+    }, []),
+
+    "swift ohne passenden namen bricht ab": ({
+        ".docs/specs/zugang/spec.md":
+            "### Requirement: Ohne Anmeldung kein Zugriff\n"
+            "`req~zugang.ohne-anmeldung~1`\n",
+        "Tests/ZugangTests/Helpers.swift":
+            "// [impl->req~zugang.ohne-anmeldung~1]\n",
+    }, [ABORT]),
+
+    # Wie "repo ganz ohne tests bleibt legitim", aber mit --require-tests
+    # (REQUIRE_TESTS): dann ist schon die Null ein Abbruch.
+    "require-tests: 0 gescannte dateien bricht ab": ({
+        ".docs/specs/zugang/spec.md":
+            "### Requirement: Ohne Anmeldung kein Zugriff\n"
+            "`req~zugang.ohne-anmeldung~1`\n",
+        "Sources/Zugang.swift": "struct Zugang {}\n",
+    }, [ABORT]),
+
     "latest ist kein testaehnlicher dateiname": ({
         ".docs/specs/zugang/spec.md":
             "### Requirement: Ohne Anmeldung kein Zugriff\n"
@@ -992,6 +1030,9 @@ FIXTURES = {
     }, []),
 }
 
+# Faelle, die mit --require-tests laufen.
+REQUIRE_TESTS = {"require-tests: 0 gescannte dateien bricht ab"}
+
 # Erwartete Umzug-offen-Zaehler je Fall; fehlt ein Fall, wird {} erwartet - so
 # haelt jeder alte Fall zugleich fest, dass er keinen Umzug meldet.
 PENDING = {
@@ -1059,6 +1100,7 @@ def selftest() -> int:
                 p.parent.mkdir(parents=True, exist_ok=True)
                 p.write_text(content, encoding="utf-8")
             extra = ["contracttest"] if (root / "contracttest").is_dir() else []
+            require_tests = name in REQUIRE_TESTS
 
             if expected == [ABORT]:
                 # fail() schreibt nach stderr und beendet den Prozess selbst -
@@ -1067,7 +1109,7 @@ def selftest() -> int:
                 stderr = io.StringIO()
                 try:
                     with redirect_stderr(stderr):
-                        analyse(root / ".docs", root, extra)
+                        analyse(root / ".docs", root, extra, require_tests)
                     failures.append(f"  {name}: erwarteter Abbruch blieb aus")
                 except SystemExit as e:
                     if e.code != 2:
@@ -1076,7 +1118,7 @@ def selftest() -> int:
                 continue
 
             definitions, counts, findings, scanned, pending = analyse(
-                root / ".docs", root, extra)
+                root / ".docs", root, extra, require_tests)
             records = analyse_records(root / ".docs", root / ".docs" / "records")
             findings = findings + (records[2] if records is not None else [])
             kinds = sorted(f.kind for f in findings)
@@ -1102,6 +1144,11 @@ def selftest() -> int:
             elif name == "sauber, java" and counts["zugang.ohne-anmeldung"] != 1:
                 failures.append(f"  {name}: *Test.java nicht gefunden oder target/ nicht "
                                  f"uebersprungen (erwartet 1 Verweis, gezaehlt "
+                                 f"{counts['zugang.ohne-anmeldung']})")
+            elif name == "sauber, swift" and (
+                    scanned != 1 or counts["zugang.ohne-anmeldung"] != 1):
+                failures.append(f"  {name}: *Tests.swift nicht gefunden (erwartet 1 Datei "
+                                 f"und 1 Verweis, gezaehlt {scanned} und "
                                  f"{counts['zugang.ohne-anmeldung']})")
             elif name == "sauber, js" and counts["zugang.ohne-anmeldung"] != 1:
                 failures.append(f"  {name}: *.test.mjs nicht gefunden (erwartet 1 Verweis, "
@@ -1142,6 +1189,9 @@ def main():
                     help="Verzeichnis mit Personen- und Meeting-Datensaetzen "
                          "(Vorgabe: .docs/records); fehlt es, wird die "
                          "Records-Pruefung stillschweigend uebersprungen")
+    ap.add_argument("--require-tests", action="store_true",
+                    help="0 gescannte Testdateien bricht mit Exit 2 ab, auch "
+                         "ohne testaehnliche Quellen")
     args = ap.parse_args()
 
     self_check()
@@ -1154,7 +1204,7 @@ def main():
         fail(f"FEHLER: --spec-root zeigt auf kein Verzeichnis: {args.spec_root}")
 
     definitions, counts, findings, scanned, pending = analyse(
-        spec_root, Path(args.source_root).resolve(), args.source)
+        spec_root, Path(args.source_root).resolve(), args.source, args.require_tests)
 
     records = analyse_records(spec_root, Path(args.records_root).resolve())
     all_findings = findings + (records[2] if records is not None else [])
