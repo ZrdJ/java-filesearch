@@ -1,0 +1,26 @@
+{
+  "extraKnownMarketplaces": {
+    "disclaude": {
+      "source": { "source": "git", "url": "https://github.com/disclaude/skills.git" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "artifacts@disclaude": true,
+    "background-supervision@disclaude": true,
+    "build@disclaude": true,
+    "ci@disclaude": true,
+    "docs@disclaude": true,
+    "git@disclaude": true,
+    "hardening@disclaude": true,
+    "instructions-review@disclaude": true,
+    "java@disclaude": true,
+    "review-code@disclaude": true,
+    "runner-check@disclaude": true,
+    "software-engineering@disclaude": true,
+    "spec@disclaude": true,
+    "traceability@disclaude": true,
+    "wayfinder@disclaude": true
+  },
+  "skillListingBudgetFraction": 0.03
+}

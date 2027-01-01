@@ -1,9 +1,6 @@
 ---
 name: jitpack-release
 description: JitPack-basierte Releases fuer Open-Source Java-Projekte. GitHub Release triggert automatisch JitPack Build und README Update.
-# GENERIERT aus personal/skills-ref/personal-zrdj-release/ — nicht hier editieren, Aenderungen gehoeren in die Referenz.
-source: personal-provider-ref
-ref-hash: sha256:50c8f08a869c653f5fb7eef238fca43f7d0c3fb6a646757199ae3ce95da42c1e
 ---
 
 # JitPack Release
